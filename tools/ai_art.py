@@ -68,9 +68,13 @@ def main():
     por_dir, map_dir = os.path.join(ROOT, 'assets', 'ai', 'por'), os.path.join(ROOT, 'assets', 'ai', 'map')
     os.makedirs(por_dir, exist_ok=True)
     os.makedirs(map_dir, exist_ok=True)
-    cut, raw = os.path.join(TAC, 'art', 'cut'), os.path.join(TAC, 'art', 'chibi')
+    # each general's paintings: the gallery's when there is a counterpart, else this game's own cast (painted by
+    # C:\LongmenTactics\tools\ai_cast.py from art/cast.json, made by tools/ai_cast.mjs) in art/cut and art/chibi
+    gal_ids, own = gallery_ids(), os.path.join(ROOT, 'art')
+    srcs_of = {gid: (gal_ids[gid], os.path.join(TAC, 'art', 'cut'), os.path.join(TAC, 'art', 'chibi')) if gid in gal_ids
+               else (gid, os.path.join(own, 'cut'), os.path.join(own, 'chibi')) for gid, _ in generals()}
     por, mp, top = {}, {}, {}
-    for k, gal in sorted(gallery_ids().items()):
+    for k, (gal, cut, raw) in sorted(srcs_of.items()):
         src, dst = os.path.join(cut, gal + '_portrait.webp'), os.path.join(por_dir, k + '.webp')
         if os.path.exists(src):
             if not fresh(dst, src):
