@@ -122,4 +122,4 @@ The places to explore are built in `js/explore.js` (maps, people, guardians, fer
 
 ## 素材 Assets
 
-See [CREDITS.md](CREDITS.md): Universal LPC character layers (CC-BY-SA / GPL / OGA-BY / CC0 per file), LPC horses by bluecarrot16, the Ninja Adventure pack (CC0), music by Juhani Junkala (CC0 and CC-BY 4.0), Pixel-boy & AAA (CC0) and Hydrogene (CC0), and the Cubic 11 font (OFL).
+See [CREDITS.md](CREDITS.md): Universal LPC character layers (CC-BY-SA / GPL / OGA-BY / CC0 per file), LPC horses by bluecarrot16, the Ninja Adventure pack (CC0), music by Juhani Junkala (CC0 and CC-BY 4.0), Pixel-boy & AAA (CC0) and Hydrogene (CC0), and the Cubic 11 font (OFL). Generals painted for the Character Gallery (Animagine XL 4.0, CreativeML Open RAIL++-M) show their painted portrait and figure, brought in by `tools/ai_art.py` (run `C:/sdenv/Scripts/python tools/ai_art.py` again when new paintings arrive); the rest keep the paper doll.

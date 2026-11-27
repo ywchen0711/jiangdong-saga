@@ -1,19 +1,20 @@
 // The paper doll on screen: the equip page (a big figure that turns through four directions, the battle pose
 // beside it, mounted when a horse is worn, each slot with its icon, stats before and after), trying things on
 // from the bag or a shop counter, and the treasure codex (寶物錄) with its 300 entries.
-import { ctx, W, H, text, textW, windowBox } from './gfx.js?v=12';
-import { input } from './input.js?v=12';
-import { sfx } from './audio.js?v=12';
-import { menu, notice, fit, wrap, pushRaw, removeRaw, say } from './ui.js?v=12';
-import { L } from './i18n.js?v=12';
-import { GENERALS, genName } from './generals.js?v=12';
-import { ITEMS, TACTICS, FORMS, SLOTS, SLOT_NAME, itemName, unitName, gearFx, fxText, setCount, SETS, RARITY, TREASURES, TREASURE_KIND, RELIC_FX, ONE_HAND } from './data.js?v=12';
-import { S, member, stat, atkOf, defOf, troopsMax, canEquip, give, take, learnTactics, fitShield } from './state.js?v=12';
-import { battleSheet } from './doll.js?v=12';
-import { horseImg } from './horses.js?v=12';
-import { drawItemIcon, itemIcon, warmIcons } from './itemicons.js?v=12';
-import { hintText, owned, setTryOn } from './treasure_world.js?v=12';
-import { traitName } from './traits.js?v=12';
+import { ctx, W, H, text, textW, windowBox } from './gfx.js?v=13';
+import { input } from './input.js?v=13';
+import { sfx } from './audio.js?v=13';
+import { menu, notice, fit, wrap, pushRaw, removeRaw, say } from './ui.js?v=13';
+import { L } from './i18n.js?v=13';
+import { GENERALS, genName } from './generals.js?v=13';
+import { ITEMS, TACTICS, FORMS, SLOTS, SLOT_NAME, itemName, unitName, gearFx, fxText, setCount, SETS, RARITY, TREASURES, TREASURE_KIND, RELIC_FX, ONE_HAND } from './data.js?v=13';
+import { S, member, stat, atkOf, defOf, troopsMax, canEquip, give, take, learnTactics, fitShield } from './state.js?v=13';
+import { battleSheet } from './doll.js?v=13';
+import { horseImg } from './horses.js?v=13';
+import { drawFigure as drawPainted, drawRider, figureReady } from './painted.js?v=13';
+import { drawItemIcon, itemIcon, warmIcons } from './itemicons.js?v=13';
+import { hintText, owned, setTryOn } from './treasure_world.js?v=13';
+import { traitName } from './traits.js?v=13';
 
 // ---------- what an item does, in words ----------
 export function itemDesc(id) {
@@ -45,7 +46,7 @@ export function itemDesc(id) {
   if (it.kind === 'key') p.push(L('重要物品', 'Key item'));
   return p.join(L('，', ', '));
 }
-import { parseFx } from './treasures.js?v=12';
+import { parseFx } from './treasures.js?v=13';
 const gearFxOf = (code) => parseFx(code);
 
 // ---------- the doll on stage ----------
@@ -66,8 +67,11 @@ export function drawTurning(id, equip, cx, feet, scale = 2) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(sh.img, f * m.cell, m.y + row * m.cell, m.cell, m.cell, cx - 32 * scale, feet - 60 * scale, 64 * scale, 64 * scale);
 }
-// the battle pose: on guard, then the weapon's swing, then a ploy; on horseback when a horse is worn
-export function drawPose(id, equip, cx, feet, scale = 1) {
+// the battle pose: on guard, then the weapon's swing, then a ploy; on horseback when a horse is worn.
+// A general with a painted figure (painted.js) shows it instead, unless `doll` asks for the paper doll (the
+// equipment panel, where the gear being tried on has to show).
+export function drawPose(id, equip, cx, feet, scale = 1, doll = false) {
+  if (!doll && figureReady(id)) { paintedPose(id, equip, cx, feet, scale); return; }
   const sh = sheetFor(id, equip); if (!sh) return;
   const seq = [['idle', 50], [sh.swing || 'slash', 0], ['cast', 0]];
   const t = T0 % 200;
@@ -87,6 +91,20 @@ export function drawPose(id, equip, cx, feet, scale = 1) {
   } else ctx.drawImage(sh.img, f * m.cell, m.y, m.cell, m.cell, -m.cell / 2, -60 - (m.cell - 64) / 2, m.cell, m.cell);
   ctx.restore();
 }
+function paintedPose(id, equip, cx, feet, scale) {
+  const horse = equip.horse && ITEMS[equip.horse] ? ITEMS[equip.horse].horse : null, t = T0 % 200;
+  ctx.save(); ctx.translate(cx, feet); ctx.scale(scale, scale);
+  if (horse) {
+    const hi = horseImg(horse), hfeet = 94;
+    ctx.imageSmoothingEnabled = false;
+    if (hi) ctx.drawImage(hi, 0, 5 * 128, 128, 128, -59, 1 - hfeet, 128, 128);
+    drawRider(ctx, id, -59 + 62, 1 - hfeet + 52 + 2, 54, { view: 1 });
+  } else {
+    ctx.scale(1, 1 + 0.012 * Math.sin(t / 12));
+    drawPainted(ctx, id, 0, 0, 54, { view: 0 });
+  }
+  ctx.restore();
+}
 function stage(x, y, w, h) {
   ctx.fillStyle = '#18101c'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#2a1e22'; ctx.fillRect(x, y + h - 14, w, 14);
@@ -104,7 +122,7 @@ export function drawEquipPanel(id, cand, x0 = 160, hilite = null, note = null) {
   drawTurning(id, eq, x0 + 58, 142, 2);
   text(L('轉身', 'Turn'), x0 + 9, 12, '#806870');
   stage(x0 + 6, 154, 104, H - 166);
-  drawPose(id, eq, x0 + (eq.horse ? 64 : 58), H - 18, eq.horse ? 0.84 : 1.25);
+  drawPose(id, eq, x0 + (eq.horse ? 64 : 58), H - 18, eq.horse ? 0.84 : 1.25, true);
   text(L('戰鬥', 'Battle'), x0 + 9, 156, '#806870');
   // the slots
   const cx = x0 + 116, cw = pw - 122;

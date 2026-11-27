@@ -241,6 +241,15 @@ LPC art is used under the licences above (CC-BY-SA 3.0 / GPL 3.0 / OGA-BY 3.0 / 
 
 The 8-bit portraits of Jeff, Erin, Josh and Jasper in assets/portraits (dialogue and Who's Who; 48x56, drawn in the manner of the Famicom 三國志 霸王の大陸) are original art, CharacterGallery (by the repository owner, CC BY 4.0).
 
+## AI-painted portraits and figures
+
+The painted portraits and the painted figures (map, battle and Who's Who) in `assets/ai/` were painted on a local GPU with
+[Animagine XL 4.0](https://huggingface.co/cagliostrolab/animagine-xl-4.0) (CreativeML Open RAIL++-M), from prompts
+written for each Character Gallery character in Longmen Tactics (`C:\LongmenTactics	oolsi_tags.py`), and brought in
+with `tools/ai_art.py`. They replace the paper doll and the 8-bit portraits wherever a general has been painted; everyone
+not painted yet keeps the paper doll (the 8-bit family portraits in assets/portraits stay as the fallback). The equipment
+screen keeps the paper doll so the gear being tried on shows.
+
 ## Horses
 
 - "[LPC] Horses" by bluecarrot16, CC-BY 3.0 / GPL 3.0 / GPL 2.0 / OGA-BY 3.0. https://opengameart.org/content/lpc-horses (assets/horse; the red, chestnut, blood-bay, purple-bay, dappled and sage coats are the brown and grey sheets recoloured in the game).
