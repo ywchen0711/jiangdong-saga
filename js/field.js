@@ -1,22 +1,21 @@
 // Walking: the big world map (on foot, on horseback or by ship) and the towns, rooms and caves. The leader
 // walks tile by tile; in towns the front-line generals follow in a line. Random battles come from the region
 // you are in, at its own fixed strength.
-import { ctx, W, H, canvas, text, textW, windowBox } from './gfx.js?v=13';
-import { input, lastDevice } from './input.js?v=13';
-import { sfx } from './audio.js?v=13';
-import { UI } from './ui.js?v=13';
-import { L } from './i18n.js?v=13';
-import { IMG, tileset, WOBJ } from './assets.js?v=13';
-import { generate, WW, WH, K, PLACES, REGIONS, walkable, sailable, DANGER, WATER, sceneOf } from './world.js?v=13';
-import { setWorld, drawWorld, warmWorld, overviewMap, kind as wkind, placeMark } from './worldgfx.js?v=13';
-import { renderMap, solidKind, TILES } from './tiles.js?v=13';
-import { buildMap, placeName } from './maps.js?v=13';
-import { GENERALS, parseLook } from './generals.js?v=13';
-import { fieldSheet } from './doll.js?v=13';
-import { horseImg } from './horses.js?v=13';
-import { drawWalker, drawRider as drawPaintedRider, figureReady, idOfLook } from './painted.js?v=13';
-import { ITEMS, gearFx } from './data.js?v=13';
-import { S, member, hasSkill, troopsMax } from './state.js?v=13';
+import { ctx, W, H, canvas, text, textW, windowBox } from './gfx.js?v=12';
+import { input, lastDevice } from './input.js?v=12';
+import { sfx } from './audio.js?v=12';
+import { UI } from './ui.js?v=12';
+import { L } from './i18n.js?v=12';
+import { IMG, tileset, WOBJ } from './assets.js?v=12';
+import { generate, WW, WH, K, PLACES, REGIONS, walkable, sailable, DANGER, WATER, sceneOf } from './world.js?v=12';
+import { setWorld, drawWorld, warmWorld, overviewMap, kind as wkind, placeMark } from './worldgfx.js?v=12';
+import { renderMap, solidKind, TILES } from './tiles.js?v=12';
+import { buildMap, placeName } from './maps.js?v=12';
+import { GENERALS, parseLook } from './generals.js?v=12';
+import { fieldSheet } from './doll.js?v=12';
+import { horseImg } from './horses.js?v=12';
+import { ITEMS, gearFx } from './data.js?v=12';
+import { S, member, hasSkill, troopsMax } from './state.js?v=12';
 
 export const F = { mode: 'world', map: null, px: 0, py: 0, dir: 'd', moving: 0, frame: 0, enc: 0, encAt: 20, trail: [], banner: null, bannerT: 0, lockMsgT: 0, ents: [] };
 export const FH = { talk: null, enterPlace: null, encounter: null, trigger: null, chest: null, blocked: null, onStep: null, exitPlace: null, stairs: null };
@@ -239,13 +238,10 @@ function followers() {
   });
   return out;
 }
-function leaderLook() { const id = S.front[0] || 'sunquan'; const g = GENERALS[id], m = member(id); return { id, look: g.look, equip: m ? m.equip : {}, opts: { shield: g.shield, quiver: g.quiver } }; }
-// a general with a painted figure (painted.js) walks as it, the rest as their paper doll
-const FIG_H = 30;
-function drawFigure(look, equip, opts, x, y, dir, moving, at, id = idOfLook(look)) {
-  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x + 8, y + 14, 6, 2, 0, 0, 7); ctx.fill();
-  if (id && drawWalker(ctx, id, Math.round(x) + 8, Math.round(y) + 15, FIG_H, dir, moving, at)) return;
+function leaderLook() { const id = S.front[0] || 'sunquan'; const g = GENERALS[id], m = member(id); return { look: g.look, equip: m ? m.equip : {}, opts: { shield: g.shield, quiver: g.quiver } }; }
+function drawFigure(look, equip, opts, x, y, dir, moving, at) {
   const sh = fieldSheet(look, equip, opts);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x + 8, y + 14, 6, 2, 0, 0, 7); ctx.fill();
   if (!sh) return;
   const fr = moving ? 1 + (Math.floor(at / 4) % 8) : 0;
   ctx.drawImage(sh, fr * 32, DROW[dir] * 32, 32, 32, Math.round(x) - 8, Math.round(y) - 15, 32, 32);
@@ -270,8 +266,8 @@ export function fieldDraw() {
   }
   // the leader and the line behind
   const L0 = leaderLook();
-  if (!F.hideLeader) list.push({ y: F.py + 15, d: () => drawFigure(L0.look, L0.equip, L0.opts, F.px - camX, F.py - camY, F.dir, !!F.moving || (input.dir() && !UI.active), F.frame, L0.id) });
-  if (!F.hideLeader) for (const f of followers()) list.push({ y: f.y + 14, d: () => drawFigure(f.g.look, f.m.equip, { shield: f.g.shield, quiver: f.g.quiver }, f.x - camX, f.y - camY, f.dir, f.walking, F.frame + f.i * 3, f.id) });
+  if (!F.hideLeader) list.push({ y: F.py + 15, d: () => drawFigure(L0.look, L0.equip, L0.opts, F.px - camX, F.py - camY, F.dir, !!F.moving || (input.dir() && !UI.active), F.frame) });
+  if (!F.hideLeader) for (const f of followers()) list.push({ y: f.y + 14, d: () => drawFigure(f.g.look, f.m.equip, { shield: f.g.shield, quiver: f.g.quiver }, f.x - camX, f.y - camY, f.dir, f.walking, F.frame + f.i * 3) });
   list.sort((a, b) => a.y - b.y);
   for (const o of list) o.d();
   if (m.dark) { const g = ctx.createRadialGradient(F.px - camX + 8, F.py - camY + 8, 30, F.px - camX + 8, F.py - camY + 8, 200); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -354,8 +350,8 @@ function drawWorldMode() {
   if (S.vehicle === 'ship') drawShip(x, y, F.dir === 'r' ? 'r' : 'l');
   else {
     const L0 = leaderLook(), id0 = S.front[0] || 'sunquan';
-    const list = [{ y: F.py, d: () => (S.horse ? drawRider(x, y, id0, F.dir, !!F.moving, F.frame) : drawFigure(L0.look, L0.equip, L0.opts, x, y, F.dir, !!F.moving, F.frame, id0)) }];
-    for (const f of followers()) list.push({ y: f.y, d: () => (S.horse ? drawRider(f.x - camX, f.y - camY, f.id, f.dir, f.walking, F.frame + f.i * 3) : drawFigure(f.g.look, f.m.equip, { shield: f.g.shield, quiver: f.g.quiver }, f.x - camX, f.y - camY, f.dir, f.walking, F.frame + f.i * 3, f.id)) });
+    const list = [{ y: F.py, d: () => (S.horse ? drawRider(x, y, id0, F.dir, !!F.moving, F.frame) : drawFigure(L0.look, L0.equip, L0.opts, x, y, F.dir, !!F.moving, F.frame)) }];
+    for (const f of followers()) list.push({ y: f.y, d: () => (S.horse ? drawRider(f.x - camX, f.y - camY, f.id, f.dir, f.walking, F.frame + f.i * 3) : drawFigure(f.g.look, f.m.equip, { shield: f.g.shield, quiver: f.g.quiver }, f.x - camX, f.y - camY, f.dir, f.walking, F.frame + f.i * 3)) });
     list.sort((a, b) => a.y - b.y);
     for (const o of list) o.d();
   }
@@ -380,13 +376,7 @@ function drawRider(x, y, id, dir, moving, at) {
   const sh = g && fieldSheet(g.look, m ? m.equip : {}, { shield: g.shield, quiver: g.quiver });
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x + 8, y + 14, dir === 'l' || dir === 'r' ? 13 : 6, 3, 0, 0, 7); ctx.fill();
   const hx = Math.round(x + 8 - 32), hy = Math.round(y + 15 - A[1] / 2);
-  // a painted rider: the top of the figure, cut at the hips, on the saddle; side views face left, mirrored to ride right
-  const man = () => {
-    if (figureReady(id)) {
-      drawPaintedRider(ctx, id, hx + A[2] / 2, hy + A[3] / 2 + 2 + (moving ? fr % 2 : 0), FIG_H, { view: dir === 'd' ? 0 : dir === 'u' ? 2 : 1, mirror: dir === 'r' });
-      return;
-    }
-    if (sh) { const top = hy + A[3] / 2 - 22, left = hx + A[2] / 2 - 16; ctx.drawImage(sh, 0, DROW[dir] * 32, 32, 25, left, top + (moving ? fr % 2 : 0), 32, 25); } };
+  const man = () => { if (sh) { const top = hy + A[3] / 2 - 22, left = hx + A[2] / 2 - 16; ctx.drawImage(sh, 0, DROW[dir] * 32, 32, 25, left, top + (moving ? fr % 2 : 0), 32, 25); } };
   if (hi) ctx.drawImage(hi, fr * 128, A[0] * 128, 128, 128, hx, hy, 64, 64);
   man();
 }

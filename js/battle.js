@@ -11,24 +11,23 @@
 //   softer, a beaten army flees when its heart breaks (a leader's army fights to the last)
 // - tactics may fail: the chance (shown in the menu) depends on INT, element, weather and terrain
 // - statuses with turns, shown as small icons; leaders are strong only by the general rules (level, traits, gear, formation, a strategist)
-import { ctx, W, H, canvas, text, textW, windowBox, bar, HAND, HAS_FILTER, filtered } from './gfx.js?v=13';
-import { input } from './input.js?v=13';
-import { sfx, playMusic, currentSong } from './audio.js?v=13';
-import { UI, menu, say, wait as uiWait, descBox, fit, wrap } from './ui.js?v=13';
-import { L } from './i18n.js?v=13';
-import { IMG, FX, tileset } from './assets.js?v=13';
-import { GENERALS, GEN_LIST, gearFor, genName, parseLook } from './generals.js?v=13';
-import { maxTP } from './data.js?v=13';
-import { ITEMS, TACTICS, FORMS, unitEdge, maxTroops, itemName, tacName, TAC_DESC, unitName, SWING, formName, formEdge, beatenBy, BEATS, BEAT_WHY, STATUS } from './data.js?v=13';
-import { S, member, stat, atkOf, defOf, troopsMax, usableTactics, tpMax, gainExp, give, take, have, hasSkill, formOk, recruit, canEquip, party, inCamp } from './state.js?v=13';
-import { battleSheet, fieldSheet } from './doll.js?v=13';
-import { drawPose } from './equipui.js?v=13';
-import { horseImg } from './horses.js?v=13';
-import { drawFigure as drawPainted, drawRider, figureReady } from './painted.js?v=13';
-import { gearFx, fxText, RELIC_FX, SRC, TREASURES, RARITY } from './data.js?v=13';
-import { icon, digits, ICON_COL } from './icons.js?v=13';
-import { pushRaw as UIpush, removeRaw as UIpop } from './ui.js?v=13';
-import { TRAITS, traitName, traitDesc } from './traits.js?v=13';
+import { ctx, W, H, canvas, text, textW, windowBox, bar, HAND, HAS_FILTER, filtered } from './gfx.js?v=12';
+import { input } from './input.js?v=12';
+import { sfx, playMusic, currentSong } from './audio.js?v=12';
+import { UI, menu, say, wait as uiWait, descBox, fit, wrap } from './ui.js?v=12';
+import { L } from './i18n.js?v=12';
+import { IMG, FX, tileset } from './assets.js?v=12';
+import { GENERALS, GEN_LIST, gearFor, genName, parseLook } from './generals.js?v=12';
+import { maxTP } from './data.js?v=12';
+import { ITEMS, TACTICS, FORMS, unitEdge, maxTroops, itemName, tacName, TAC_DESC, unitName, SWING, formName, formEdge, beatenBy, BEATS, BEAT_WHY, STATUS } from './data.js?v=12';
+import { S, member, stat, atkOf, defOf, troopsMax, usableTactics, tpMax, gainExp, give, take, have, hasSkill, formOk, recruit, canEquip, party, inCamp } from './state.js?v=12';
+import { battleSheet, fieldSheet } from './doll.js?v=12';
+import { drawPose } from './equipui.js?v=12';
+import { horseImg } from './horses.js?v=12';
+import { gearFx, fxText, RELIC_FX, SRC, TREASURES, RARITY } from './data.js?v=12';
+import { icon, digits, ICON_COL } from './icons.js?v=12';
+import { pushRaw as UIpush, removeRaw as UIpop } from './ui.js?v=12';
+import { TRAITS, traitName, traitDesc } from './traits.js?v=12';
 
 export const B = { active: false };
 const waits = [];
@@ -2337,9 +2336,9 @@ function drawUnit(u) {
   if (u.gone || (u.fled && u.at > 40)) return;
   const [bx, by] = bodyOffset(u);
   const x = Math.round(u.x + u.dx + bx), y = Math.round(u.y + by), flip = u.side === 'foe';
-  const F = frameOf(u), painted = figureReady(u.id);
+  const F = frameOf(u);
   const walking = u.anim === 'walk' || u.fled || (u.hx !== undefined && Math.abs(u.hx - u.x) > 1);
-  if (!F && !painted) return;
+  if (!F) return;
   const dead = u.troops <= 0 && !u.fled;
   const mounted = u.horse && !dead && !u.unhorsed;
   let alpha = 1;
@@ -2373,16 +2372,12 @@ function drawUnit(u) {
       draw9(hi, fr * 128, row * 128, 128, 128, -59, 1 - feet, 128, 128);
       if (HAS_FILTER) ctx.filter = u.berserk ? BERSERK : 'none';
     }
-    if (painted) paintedPose(u, walking, dead, { saddleX: -59 + sx, saddleY: 1 - feet + sy + 2 + (running ? Math.floor(u.at / 4) % 2 : 0) });
-    else {
     // the rider sits with the hips (about 44px down the 64px figure) on the saddle; legs are cut at the thigh
     // (a child's hips are lower in the picture: about 50px down)
     const kid = u.sheet && u.sheet.kid, off = (F.cell - 64) / 2, cut = kid ? 54 : 50;
     const top = 1 - feet + sy - (kid ? 50 : 44) + (running ? Math.floor(u.at / 4) % 2 : 0);
     draw9(F.img, F.sx, F.sy, F.cell, off + cut, -59 + sx - F.cell / 2, top - off, F.cell, off + cut);
-    }
-  } else if (painted) paintedPose(u, walking, dead);
-  else {
+  } else {
     draw9(F.img, F.sx, F.sy, F.cell, F.cell, -F.cell / 2, -60 - (F.cell - 64) / 2, F.cell, F.cell);
   }
   ctx.filter = 'none';
@@ -2394,35 +2389,6 @@ function drawUnit(u) {
     ctx.strokeStyle = '#a0d0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(fx, u.y - 18, 5, 18, 0, 0, 7); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-}
-// A general with a painted figure (painted.js) fights as it, in the unit's own frame (feet at 0, facing left, the
-// way the paper doll's battle rows face): posed by tilting about the feet. A lean back to wind up, a lunge into
-// the swing, a step back when hit, facing out to cast, and in death a stagger and a fall over backwards. Mounted
-// (rider set), only the top of the figure is drawn, its hips on the saddle.
-const PAINT_H = 54;
-function paintedPose(u, walking, dead, rider = null) {
-  const a = u.anim, t = u.at;
-  let rot = 0, view = 1, oy = 0, sy = 1, tint = null;
-  if (dead) {
-    const d = u.deathT || 0;
-    if (d < DEATH_STAGGER) { rot = 0.1; tint = 'rgba(255,60,60,0.35)'; }
-    else { const k = Math.min(1, (d - DEATH_STAGGER) / DEATH_FALL); rot = 0.1 + (Math.PI / 2 - 0.1) * k * k; }
-  } else if (walking) { const step = Math.floor(t / 4) % 2; oy = -step; rot = step ? 0.04 : -0.04; }
-  else if (a === 'hurt') { const k = Math.max(0, 1 - t / 14); rot = 0.16 * k; if (t < 10) tint = 'rgba(255,60,60,0.4)'; }
-  else if (a === 'windup') rot = 0.12;
-  else if (a === 'cast') { view = 0; oy = -2 * Math.sin(Math.min(1, t / 9) * Math.PI / 2); }
-  else if (a === 'shoot') rot = t < 18 ? 0.06 : 0;
-  else if (a !== 'idle') { const k = Math.min(1, t / 18); rot = -0.22 * Math.sin(k * Math.PI); }
-  else sy = 1 + 0.012 * Math.sin(t / 12);
-  ctx.save();
-  if (rider) {
-    ctx.translate(rider.saddleX, rider.saddleY + oy); ctx.rotate(rot * 0.5);
-    drawRider(ctx, u.id, 0, 0, PAINT_H, { view, tint });
-  } else {
-    ctx.translate(0, oy); ctx.rotate(rot); ctx.scale(1, sy);
-    drawPainted(ctx, u.id, 0, 0, PAINT_H, { view, tint });
-  }
-  ctx.restore();
 }
 // the step-by-step bits of a general's animation, run once per frame
 function animStep(u) {
