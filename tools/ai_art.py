@@ -90,6 +90,8 @@ def main():
                 continue
             if not all(views):
                 continue
+            if gal in ai_chibi.PAINTED_RIGHT:   # the few painted looking right are turned to face left like the rest
+                views[1] = views[1].transpose(Image.FLIP_LEFT_RIGHT)
             strip = Image.new('RGBA', (CW * 3, CH))
             for i, im in enumerate(views):   # the side view stays as painted, facing left
                 strip.alpha_composite(im, (i * CW + (CW - im.width) // 2, CH - 1 - im.height))
